@@ -4,7 +4,7 @@ services:
   # 🧩 MS de Autenticación (Django + Poetry + Gunicorn)
   ms-auth:
     build:
-      context: ./MS_Auth        # 👈 Cambiamos el contexto al microservicio directamente
+      context: ./MS_Auth
       dockerfile: Dockerfile
     container_name: ms_auth
     env_file:
@@ -13,6 +13,9 @@ services:
       - "8000:8000"
     working_dir: /app
     command: ["poetry", "run", "python", "manage.py", "runserver", "0.0.0.0:8000"]
+    networks:
+      - backend-net
+      - microservices-net
 
   # 🧭 MS de Reservas (Node.js)
   ms-reserva:
@@ -27,6 +30,7 @@ services:
     restart: always
     networks:
       - backend-net
+      - microservices-net
 
   # 🗺️ MS de Guías (Spring Boot)
   ms-guias:
@@ -41,8 +45,38 @@ services:
     restart: always
     networks:
       - backend-net
+      - microservices-net
 
-# Red compartida entre todos los MS
+  # 🧵 MS Orquestador (Node.js)
+  ms-orquestador:
+    build:
+      context: ./MS_orquestador         # 👈 ajusta si tu carpeta difiere
+      dockerfile: Dockerfile
+    container_name: ms-orquestador
+    env_file:
+      - ./MS_orquestador/.env
+    environment:
+      NODE_ENV: production
+      # (opcional) override aquí si quieres forzar:
+      # PORT: 8081
+      # AUTH_URL: http://ms_auth:8000
+      # GUIAS_URL: http://ms-guias:8080
+      # RESERVAS_URL: http://ms-reserva:4000/internal/reservas
+    ports:
+      - "8081:8081"
+    depends_on:
+      - ms-auth
+      - ms-reserva
+      - ms-guias
+    restart: unless-stopped
+    networks:
+      - backend-net
+      - microservices-net
+
+# Redes
 networks:
   backend-net:
     driver: bridge
+  microservices-net:
+    external: true
+    name: microservices-net

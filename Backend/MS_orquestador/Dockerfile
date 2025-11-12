@@ -1,24 +1,19 @@
-# Imagen base ligera
+# Imagen base
 FROM node:20-alpine
 
-# Crear y establecer directorio de trabajo
 WORKDIR /app
 
-# Copiar solo los archivos necesarios para instalar dependencias
+# Instala deps con cache eficiente
 COPY package*.json ./
+RUN npm ci --omit=dev
 
-# Instalar dependencias (solo las de producción)
-RUN npm install --omit=dev
-
-# Copiar el resto del código del orquestador
+# Copia el código
 COPY . .
 
-# Copiar archivo de entorno si quieres usarlo dentro del contenedor
-# (opcional: puedes omitirlo y pasar las variables en docker-compose)
-COPY .env .env
+# Entorno de ejecución
+ENV NODE_ENV=production
+ENV PORT=8081
 
-# Exponer el puerto en el que corre el orquestador
 EXPOSE 8081
 
-# Comando de inicio
 CMD ["npm", "start"]

@@ -1,0 +1,33 @@
+version: "3.9"
+
+services:
+  # 🌐 Frontend (Vite + Nginx)
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # 🔧 Env de build para Vite (se inyectan en tiempo de build)
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-https://api.tudominio.com/api}
+        VITE_API_URL: ${VITE_API_URL:-http://json-server:8081}
+        VITE_APP_ENV: ${VITE_APP_ENV:-dev}
+        VITE_TOKEN: ${VITE_TOKEN:-}
+        VITE_CLERK_PUBLISHABLE_KEY: ${VITE_CLERK_PUBLISHABLE_KEY:-pk_test_c3RpcnJpbmctc3VuYmlyZC03NS5jbGVyay5hY2NvdW50cy5kZXYk}
+    container_name: turismo_frontend
+    ports:
+      - "8080:80"            # Abre http://<EC2>:8080
+    depends_on:
+      - json-server
+    restart: unless-stopped
+
+  # 📦 Mock API con tu db.json
+  json-server:
+    image: node:20-alpine
+    container_name: turismo_json_server
+    working_dir: /app
+    volumes:
+      - ./db.json:/data/db.json:ro
+    command: ["sh","-c","npx json-server --host 0.0.0.0 --port 8081 /data/db.json"]
+    ports:
+      - "8081:8081"          # VITE_API_URL por defecto apunta aquí
+    restart: unless-stopped

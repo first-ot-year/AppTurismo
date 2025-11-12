@@ -88,6 +88,10 @@ DATABASES = {
         'PASSWORD': os.getenv('DATABASE_PASSWORD', 'admin123'),
         'HOST': os.getenv('DATABASE_HOST', '54.146.131.142'),
         'PORT': os.getenv('DATABASE_PORT', '3307'),
+        'OPTIONS': {
+            'charset': 'utf8mb4',
+            'init_command': "SET sql_mode='STRICT_ALL_TABLES'",
+        },
     }
 }
 
